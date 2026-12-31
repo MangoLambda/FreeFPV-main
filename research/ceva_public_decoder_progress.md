@@ -54,6 +54,33 @@ recovered target or call-graph edge because the candidate might not be an
 X1643 instruction boundary. `callr`, `br`, and `call` remain masked family
 hints only.
 
+## When one lookup key hides nine values
+
+The branch displacement result above is specific to that family. On DJI
+Goggles N3 firmware 01.00.0900, the [paired move tests](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/HARDWARE-SCREEN.md#L3-L10)
+include nine standalone words that all map to `0x8dec1000` under this
+helper's mask. The [measured low 32 bits](https://github.com/MangoLambda/xc-dsp-toolbox/blob/168fdb5bdfa47b044ca59e036aa7164e3c58f459/findings/n3/hardware-screen.csv#L2-L10)
+match the omitted byte in each case.
+
+| N3 halfwords | Observed low word |
+| --- | --- |
+| `8dec 1000` | `00000000` |
+| `8dec 1001` | `00000001` |
+| `8dec 1002` | `00000002` |
+| `8dec 1003` | `00000003` |
+| `8dec 1008` | `00000008` |
+| `8dec 1020` | `00000020` |
+| `8dec 1081` | `00000081` |
+| `8dec 1083` | `00000083` |
+| `8dec 10f7` | `000000f7` |
+
+The last row distinguishes zero extension from signed byte extension,
+which would give `fffffff7`. To check the lookup offline, feed
+`ec 8d f7 10` to the helper with a table entry for `0x8dec1000`.
+The candidate should retain `actual_low8 = 0xf7` alongside the masked
+hint. These nine N3 results leave the other byte values and G3 behavior
+open. They establish no X1622 or X1643 instruction boundary.
+
 ## Packet-control observations
 
 The public rows are generated with zero-filled following memory. They expose
